@@ -97,6 +97,18 @@ void main() {
       expect(loggedIn.name, 'Muhammed');
       expect((await authRepo.getSavedUser())?.name, 'Muhammed');
     });
+
+    test('does not silently overwrite corrupted credential records', () async {
+      SharedPreferences.setMockInitialValues({
+        'foda_registered_users': '{not-valid-json',
+      });
+      final authRepo = LocalAuthRepository();
+
+      expect(
+        () => authRepo.register(name: 'Muhammed', passcode: '1234'),
+        throwsFormatException,
+      );
+    });
   });
 
   testWidgets('WelcomeScreen registers credentials and navigates to catalog',
@@ -113,7 +125,9 @@ void main() {
     await tester.enterText(find.byType(TextField).at(0), 'Muhammed');
     await tester.enterText(find.byType(TextField).at(1), '1234');
 
-    await tester.tap(find.widgetWithText(FodaButton, 'Create Account'));
+    final createBtn = find.widgetWithText(FodaButton, 'Create Account');
+    await tester.ensureVisible(createBtn);
+    await tester.tap(createBtn);
     await tester.pumpAndSettle(const Duration(seconds: 2));
 
     expect(find.text('FODA Menu'), findsOneWidget);
@@ -129,11 +143,63 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Continue as Guest'), findsOneWidget);
+    final guestBtn = find.text('Continue as Guest');
+    expect(guestBtn, findsOneWidget);
 
-    await tester.tap(find.text('Continue as Guest'));
+    await tester.ensureVisible(guestBtn);
+    await tester.tap(guestBtn);
     await tester.pumpAndSettle(const Duration(seconds: 2));
 
+    expect(find.text('FODA Menu'), findsOneWidget);
+  });
+
+  testWidgets('Retry preserves active search query and Order dialog requires Done',
+      (tester) async {
+    await tester.pumpWidget(
+      FodaApp(
+        foodRepository: MockFoodRepository(),
+        authRepository: LocalAuthRepository(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final guestBtn = find.text('Continue as Guest');
+    await tester.ensureVisible(guestBtn);
+    await tester.tap(guestBtn);
+    await tester.pumpAndSettle(const Duration(seconds: 2));
+
+    await tester.enterText(find.byType(TextField), 'fries');
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    expect(find.text('Crispy Truffle Fries'), findsOneWidget);
+    expect(find.text('Avocado Harvest Salad'), findsNothing);
+
+    final debugErrBtn = find.byIcon(Icons.bug_report_outlined);
+    await tester.tap(debugErrBtn);
+    await tester.pumpAndSettle(const Duration(seconds: 2));
+    expect(find.text('Retry'), findsOneWidget);
+
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    expect(find.text('Crispy Truffle Fries'), findsOneWidget);
+    expect(find.text('Avocado Harvest Salad'), findsNothing);
+
+    await tester.tap(find.text('Add').first);
+    await tester.pump();
+    await tester.tap(find.text('View Cart'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Confirm Order'));
+    await tester.pumpAndSettle();
+    expect(find.text('Order Confirmed!'), findsOneWidget);
+
+    // Tapping outside the modal barrier should not dismiss the confirmation.
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(find.text('Order Confirmed!'), findsOneWidget);
+
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
     expect(find.text('FODA Menu'), findsOneWidget);
   });
 }

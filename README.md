@@ -11,10 +11,14 @@ This project simplifies the full FODA food delivery codebase into a focused, off
    - Persists registered user accounts and active session locally via `SharedPreferences` (`LocalAuthRepository implements AuthRepository`), compatible across Android, iOS, and Web.
 2. **Food Catalog Overview (`lib/views/food_catalog_screen.dart`):**
    - Loads menu items asynchronously from `MockFoodRepository` (`Future.delayed` latency + `CircularProgressIndicator` + `try / catch / finally` error handling with Retry).
-   - Supports local search, category filtering (`All`, `Salads`, `Sides`, `Bowls`), reactive cart quantity controls, and **Sign Out**.
+   - Supports debounced local search, category filtering (`All`, `Salads`, `Sides`, `Bowls`), reactive cart quantity controls, and **Sign Out**.
 3. **Shopping Cart (`lib/views/cart_screen.dart`):**
    - Managed by `CartCubit` (`flutter_bloc` + `equatable`) with `BlocProvider` and `BlocBuilder`.
-   - Allows incrementing/decrementing items, clearing the cart, viewing totals, and confirming orders via a local summary dialog.
+   - Allows incrementing/decrementing items, clearing the cart, viewing totals, and confirming orders via a non-dismissible summary dialog.
+
+## Known Coursework Limitations
+- **Plain-text local passcodes:** `LocalAuthRepository` stores passcodes as plain text in `SharedPreferences` for coursework simplicity. A production app should store salted cryptographic hashes or use platform secure storage / a dedicated auth service.
+- **Debug signing for Android release builds:** `android/app/build.gradle` signs `release` builds with the debug key so APK builds work out of the box for coursework testing; publishing to an app store requires a proper release keystore.
 
 ## Project Structure
 ```text

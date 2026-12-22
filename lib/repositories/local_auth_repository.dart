@@ -5,6 +5,10 @@ import 'package:foda/repositories/auth_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Local persistent credential store backed by [SharedPreferences].
+///
+/// Coursework note: passcodes are stored as plain text inside
+/// [SharedPreferences] for simplicity; production apps should store salted
+/// password hashes or use platform secure storage / a remote auth backend.
 class LocalAuthRepository implements AuthRepository {
   static const String _usersKey = 'foda_registered_users';
   static const String _activeUserKey = 'foda_active_user';
@@ -116,13 +120,20 @@ class LocalAuthRepository implements AuthRepository {
     }
 
     try {
-      final decoded = jsonDecode(rawList) as List<dynamic>;
+      final decoded = jsonDecode(rawList);
+      if (decoded is! List) {
+        throw const FormatException('Stored account records must be a JSON list.');
+      }
       return decoded
           .whereType<Map>()
           .map((item) => Map<String, dynamic>.from(item))
           .toList();
     } catch (_) {
-      return [];
+      // Avoid returning an empty list on corruption so new registrations
+      // cannot silently overwrite existing saved accounts.
+      throw const FormatException(
+        'Saved account data is corrupted and could not be read.',
+      );
     }
   }
 

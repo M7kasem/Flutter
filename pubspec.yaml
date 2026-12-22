@@ -28,7 +28,6 @@ flutter:
 
   assets:
     - assets/images/
-    - assets/icons/
 
   fonts:
     - family: OpenSans
@@ -40,13 +39,4 @@ flutter:
         - asset: assets/fonts/OpenSans-SemiBold.ttf
           weight: 600
         - asset: assets/fonts/OpenSans-Bold.ttf
-          weight: 700
-
-    - family: ArimaMadurai
-      fonts:
-        - asset: assets/fonts/ArimaMadurai-Regular.ttf
-          weight: 400
-        - asset: assets/fonts/ArimaMadurai-Medium.ttf
-          weight: 500
-        - asset: assets/fonts/ArimaMadurai-Bold.ttf
           weight: 700

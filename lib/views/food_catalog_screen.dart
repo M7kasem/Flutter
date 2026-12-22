@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foda/blocs/cart_cubit.dart';
@@ -35,8 +38,10 @@ class _FoodCatalogScreenState extends State<FoodCatalogScreen> {
   List<FoodItem> _foods = [];
   String _selectedCategory = 'All';
   bool _isLoading = true;
+  bool _isSearching = false;
   String? _errorMessage;
   int _requestId = 0;
+  Timer? _searchDebounce;
 
   static const List<String> _categories = ['All', 'Salads', 'Sides', 'Bowls'];
 
@@ -48,16 +53,22 @@ class _FoodCatalogScreenState extends State<FoodCatalogScreen> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
 
   Future<void> _executeFoodRequest(
-    Future<List<FoodItem>> Function() loader,
-  ) async {
+    Future<List<FoodItem>> Function() loader, {
+    bool isSearch = false,
+  }) async {
     final currentRequestId = ++_requestId;
     setState(() {
-      _isLoading = true;
+      if (isSearch && _foods.isNotEmpty) {
+        _isSearching = true;
+      } else {
+        _isLoading = true;
+      }
       _errorMessage = null;
     });
 
@@ -76,6 +87,7 @@ class _FoodCatalogScreenState extends State<FoodCatalogScreen> {
       if (mounted && currentRequestId == _requestId) {
         setState(() {
           _isLoading = false;
+          _isSearching = false;
         });
       }
     }
@@ -87,10 +99,30 @@ class _FoodCatalogScreenState extends State<FoodCatalogScreen> {
     );
   }
 
-  Future<void> _runSearch(String query) {
+  Future<void> _runSearch(
+    String query, {
+    bool showFullScreenSpinner = false,
+  }) {
     return _executeFoodRequest(
       () => widget.foodRepository.searchFoods(query),
+      isSearch: !showFullScreenSpinner,
     );
+  }
+
+  void _onSearchChanged(String query) {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 300), () {
+      if (!mounted) return;
+      _runSearch(query);
+    });
+  }
+
+  Future<void> _retryLoad() {
+    final query = _searchController.text.trim();
+    if (query.isEmpty) {
+      return _loadFoods();
+    }
+    return _runSearch(query, showFullScreenSpinner: true);
   }
 
   List<FoodItem> get _visibleFoods {
@@ -144,11 +176,16 @@ class _FoodCatalogScreenState extends State<FoodCatalogScreen> {
           ],
         ),
         actions: [
-          IconButton(
-            tooltip: 'Simulate fetch error',
-            onPressed: _isLoading ? null : () => _loadFoods(simulateError: true),
-            icon: const Icon(Icons.refresh_rounded, color: AppTheme.white),
-          ),
+          if (kDebugMode)
+            IconButton(
+              tooltip: 'Simulate fetch error (debug)',
+              onPressed:
+                  _isLoading ? null : () => _loadFoods(simulateError: true),
+              icon: const Icon(
+                Icons.bug_report_outlined,
+                color: AppTheme.white,
+              ),
+            ),
           BlocBuilder<CartCubit, CartState>(
             builder: (context, cartState) {
               return Padding(
@@ -205,13 +242,14 @@ class _FoodCatalogScreenState extends State<FoodCatalogScreen> {
               ),
               child: TextField(
                 controller: _searchController,
-                onChanged: _runSearch,
+                onChanged: _onSearchChanged,
                 decoration: InputDecoration(
                   hintText: 'Search salads, fries, bowls, or ingredients...',
                   prefixIcon: const Icon(Icons.search, color: AppTheme.orange),
                   suffixIcon: _searchController.text.isNotEmpty
                       ? IconButton(
                           onPressed: () {
+                            _searchDebounce?.cancel();
                             _searchController.clear();
                             _runSearch('');
                           },
@@ -375,7 +413,7 @@ class _FoodCatalogScreenState extends State<FoodCatalogScreen> {
                   child: FodaButton(
                     title: 'Retry',
                     gradient: const [AppTheme.orangeDark, AppTheme.red],
-                    onTap: () => _loadFoods(),
+                    onTap: _retryLoad,
                   ),
                 ),
               ],
@@ -387,35 +425,66 @@ class _FoodCatalogScreenState extends State<FoodCatalogScreen> {
 
     final items = _visibleFoods;
     if (items.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.search_off_rounded, size: 54, color: AppTheme.grey),
-            const SizedBox(height: 12),
-            Text('No dishes matched your filter.', style: textTheme.titleMedium),
-          ],
-        ),
+      return Column(
+        children: [
+          if (_isSearching)
+            const LinearProgressIndicator(
+              minHeight: 2,
+              color: AppTheme.orange,
+              backgroundColor: AppTheme.darkBlueLight,
+            ),
+          Expanded(
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.search_off_rounded,
+                    size: 54,
+                    color: AppTheme.grey,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'No dishes matched your filter.',
+                    style: textTheme.titleMedium,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       );
     }
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(
-        AppTheme.cardPadding,
-        4,
-        AppTheme.cardPadding,
-        AppTheme.cardPadding,
-      ),
-      child: Column(
-        children: items
-            .map(
-              (food) => Padding(
-                padding: const EdgeInsets.only(bottom: 14),
-                child: _FoodCard(food: food),
-              ),
-            )
-            .toList(),
-      ),
+    return Column(
+      children: [
+        if (_isSearching)
+          const LinearProgressIndicator(
+            minHeight: 2,
+            color: AppTheme.orange,
+            backgroundColor: AppTheme.darkBlueLight,
+          ),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(
+              AppTheme.cardPadding,
+              4,
+              AppTheme.cardPadding,
+              AppTheme.cardPadding,
+            ),
+            child: Column(
+              children: items
+                  .map(
+                    (food) => Padding(
+                      padding: const EdgeInsets.only(bottom: 14),
+                      child: _FoodCard(food: food),
+                    ),
+                  )
+                  .toList(),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -499,7 +568,7 @@ class _FoodCard extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: textTheme.bodySmall?.copyWith(
-                    color: AppTheme.white.withOpacity(0.75),
+                    color: AppTheme.white.withValues(alpha: 0.75),
                   ),
                 ),
                 const SizedBox(height: 10),

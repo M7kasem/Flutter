@@ -26,48 +26,52 @@ class CartScreen extends StatelessWidget {
 
     await showDialog<void>(
       context: context,
+      barrierDismissible: false,
       builder: (dialogContext) {
-        return AlertDialog(
-          backgroundColor: AppTheme.purpleDark,
-          shape: RoundedRectangleBorder(borderRadius: AppTheme.cardRadius),
-          title: const Row(
-            children: [
-              Icon(Icons.check_circle_rounded, color: AppTheme.orange),
-              SizedBox(width: 10),
-              Text('Order Confirmed!'),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Thanks, ${user.name}!'),
-              const SizedBox(height: 8),
-              Text(
-                'Summary: $itemCount item(s) • Total \$$totalFormatted',
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      color: AppTheme.orange,
-                    ),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Status: Kitchen has received your order and is preparing it now.',
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                context.read<CartCubit>().clearCart();
-                Navigator.of(dialogContext).pop();
-                Navigator.of(context).pop();
-              },
-              child: const Text(
-                'Done',
-                style: TextStyle(color: AppTheme.orange),
-              ),
+        return PopScope(
+          canPop: false,
+          child: AlertDialog(
+            backgroundColor: AppTheme.purpleDark,
+            shape: RoundedRectangleBorder(borderRadius: AppTheme.cardRadius),
+            title: const Row(
+              children: [
+                Icon(Icons.check_circle_rounded, color: AppTheme.orange),
+                SizedBox(width: 10),
+                Text('Order Confirmed!'),
+              ],
             ),
-          ],
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Thanks, ${user.name}!'),
+                const SizedBox(height: 8),
+                Text(
+                  'Summary: $itemCount item(s) • Total \$$totalFormatted',
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        color: AppTheme.orange,
+                      ),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Status: Kitchen has received your order and is preparing it now.',
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  context.read<CartCubit>().clearCart();
+                  Navigator.of(dialogContext).pop();
+                  Navigator.of(context).pop();
+                },
+                child: const Text(
+                  'Done',
+                  style: TextStyle(color: AppTheme.orange),
+                ),
+              ),
+            ],
+          ),
         );
       },
     );
@@ -115,7 +119,7 @@ class CartScreen extends StatelessWidget {
                         'Add fresh dishes from the menu to place an order.',
                         textAlign: TextAlign.center,
                         style: textTheme.bodyMedium?.copyWith(
-                          color: AppTheme.white.withOpacity(0.75),
+                          color: AppTheme.white.withValues(alpha: 0.75),
                         ),
                       ),
                       const SizedBox(height: AppTheme.cardPadding),

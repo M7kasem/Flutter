@@ -136,7 +136,7 @@ class AppTheme {
       filled: true,
       labelStyle: textTheme.bodyMedium?.copyWith(color: orange),
       hintStyle: textTheme.bodyMedium?.copyWith(
-        color: white.withOpacity(0.65),
+        color: white.withValues(alpha: 0.65),
       ),
       contentPadding: const EdgeInsets.symmetric(
         horizontal: cardPadding,

@@ -94,6 +94,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   }
 
   Future<void> _handleContinue({bool asGuest = false}) async {
+    if (_isSubmitting) return;
+
     if (asGuest) {
       _navigateToCatalog(
         const User(
@@ -221,14 +223,14 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                         'Fresh meals delivered from our local kitchen menu',
                         textAlign: TextAlign.center,
                         style: textTheme.bodyMedium?.copyWith(
-                          color: AppTheme.white.withOpacity(0.75),
+                          color: AppTheme.white.withValues(alpha: 0.75),
                         ),
                       ),
                       const SizedBox(height: AppTheme.cardPadding),
                       Container(
                         padding: const EdgeInsets.all(AppTheme.cardPadding),
                         decoration: BoxDecoration(
-                          color: AppTheme.purpleDark.withOpacity(0.85),
+                          color: AppTheme.purpleDark.withValues(alpha: 0.85),
                           borderRadius: AppTheme.cardRadius,
                           border: Border.all(color: AppTheme.darkBlueLight),
                         ),
@@ -277,7 +279,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                                     _obscurePasscode
                                         ? Icons.visibility_off_outlined
                                         : Icons.visibility_outlined,
-                                    color: AppTheme.white.withOpacity(0.8),
+                                    color: AppTheme.white.withValues(alpha: 0.8),
                                   ),
                                 ),
                                 errorText: _passcodeError,
@@ -303,7 +305,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                                   child: Text(
                                     'Keep me signed in on this device',
                                     style: textTheme.bodySmall?.copyWith(
-                                      color: AppTheme.white.withOpacity(0.85),
+                                      color: AppTheme.white
+                                          .withValues(alpha: 0.85),
                                     ),
                                   ),
                                 ),
@@ -314,7 +317,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                               Container(
                                 padding: const EdgeInsets.all(10),
                                 decoration: BoxDecoration(
-                                  color: AppTheme.red.withOpacity(0.15),
+                                  color: AppTheme.red.withValues(alpha: 0.15),
                                   borderRadius: BorderRadius.circular(10),
                                   border: Border.all(color: AppTheme.red),
                                 ),

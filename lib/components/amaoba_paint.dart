@@ -46,12 +46,12 @@ class _AmoebaPainter extends CustomPainter {
     path_0.close();
 
     Paint paint_0_fill = Paint()..style = PaintingStyle.fill;
-    paint_0_fill.color = color ?? Color(0xff202040).withOpacity(1.0);
+    paint_0_fill.color = color ?? const Color(0xFF202040);
     canvas.drawPath(path_0, paint_0_fill);
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) {
-    return true;
+  bool shouldRepaint(covariant _AmoebaPainter oldDelegate) {
+    return oldDelegate.color != color;
   }
 }

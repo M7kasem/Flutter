@@ -32,12 +32,12 @@ class _OvalPainter extends CustomPainter {
     path_0.close();
 
     Paint paint_0_fill = Paint()..style = PaintingStyle.fill;
-    paint_0_fill.color = Color(0xff543864).withOpacity(1.0);
+    paint_0_fill.color = const Color(0xFF543864);
     canvas.drawPath(path_0, paint_0_fill);
   }
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) {
-    return true;
+    return false;
   }
 }
