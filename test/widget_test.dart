@@ -130,7 +130,7 @@ void main() {
     await tester.tap(createBtn);
     await tester.pumpAndSettle(const Duration(seconds: 2));
 
-    expect(find.text('FODA Menu'), findsOneWidget);
+    expect(find.text('Aklah Menu'), findsOneWidget);
     expect(find.text('Hello, Muhammed'), findsOneWidget);
   });
 
@@ -150,7 +150,7 @@ void main() {
     await tester.tap(guestBtn);
     await tester.pumpAndSettle(const Duration(seconds: 2));
 
-    expect(find.text('FODA Menu'), findsOneWidget);
+    expect(find.text('Aklah Menu'), findsOneWidget);
   });
 
   testWidgets('Retry preserves active search query and Order dialog requires Done',
@@ -200,6 +200,6 @@ void main() {
 
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
-    expect(find.text('FODA Menu'), findsOneWidget);
+    expect(find.text('Aklah Menu'), findsOneWidget);
   });
 }

@@ -168,7 +168,7 @@ class _FoodCatalogScreenState extends State<FoodCatalogScreen> {
         title: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('FODA Menu'),
+            const Text('Aklah Menu'),
             Text(
               'Hello, ${widget.user.name}',
               style: textTheme.bodySmall?.copyWith(color: AppTheme.orange),

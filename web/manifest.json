@@ -1,11 +1,11 @@
 {
-    "name": "foda",
-    "short_name": "foda",
+    "name": "Aklah",
+    "short_name": "Aklah",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "FODA Food Delivery — Flutter course project with local mock repository and Cubit state management.",
+    "background_color": "#1E1A3C",
+    "theme_color": "#1E1A3C",
+    "description": "Aklah Food Delivery — Flutter course project with local mock repository and Cubit state management.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

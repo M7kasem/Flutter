@@ -23,7 +23,7 @@ class FodaApp extends StatelessWidget {
       create: (_) => CartCubit(),
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
-        title: 'FODA Food Delivery',
+        title: 'Aklah Food Delivery',
         theme: AppTheme.theme,
         home: WelcomeScreen(
           foodRepository: foodRepository,

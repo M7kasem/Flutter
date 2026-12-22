@@ -206,9 +206,9 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                       const SizedBox(height: AppTheme.elementSpacing),
                       Image.asset(
                         ImagePath.logo,
-                        height: 44,
+                        height: 110,
                         errorBuilder: (_, __, ___) => Text(
-                          'FODA',
+                          'Aklah',
                           style: textTheme.displayLarge,
                         ),
                       ),
