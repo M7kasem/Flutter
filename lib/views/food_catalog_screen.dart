@@ -6,19 +6,23 @@ import 'package:foda/components/app_scaffold.dart';
 import 'package:foda/components/foda_button.dart';
 import 'package:foda/models/food_item.dart';
 import 'package:foda/models/user.dart';
+import 'package:foda/repositories/auth_repository.dart';
 import 'package:foda/repositories/food_repository.dart';
 import 'package:foda/themes/app_theme.dart';
 import 'package:foda/views/cart_screen.dart';
+import 'package:foda/views/welcome_screen.dart';
 
 /// Displays the food menu fetched asynchronously from [FoodRepository].
 class FoodCatalogScreen extends StatefulWidget {
   final User user;
   final FoodRepository foodRepository;
+  final AuthRepository authRepository;
 
   const FoodCatalogScreen({
     super.key,
     required this.user,
     required this.foodRepository,
+    required this.authRepository,
   });
 
   @override
@@ -104,12 +108,31 @@ class _FoodCatalogScreenState extends State<FoodCatalogScreen> {
     );
   }
 
+  Future<void> _signOut() async {
+    await widget.authRepository.logout();
+    if (!mounted) return;
+    context.read<CartCubit>().clearCart();
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(
+        builder: (_) => WelcomeScreen(
+          foodRepository: widget.foodRepository,
+          authRepository: widget.authRepository,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
 
     return AppScaffold(
       appbar: AppBar(
+        leading: IconButton(
+          tooltip: 'Sign Out',
+          onPressed: _signOut,
+          icon: const Icon(Icons.logout_rounded, color: AppTheme.white),
+        ),
         title: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

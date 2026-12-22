@@ -5,17 +5,20 @@ import 'package:foda/components/foda_button.dart';
 import 'package:foda/components/oval_paint.dart';
 import 'package:foda/constant/image_path.dart';
 import 'package:foda/models/user.dart';
+import 'package:foda/repositories/auth_repository.dart';
 import 'package:foda/repositories/food_repository.dart';
 import 'package:foda/themes/app_theme.dart';
 import 'package:foda/views/food_catalog_screen.dart';
 
-/// Entry screen featuring FODA branding, local form validation, and setState().
+/// Entry screen featuring FODA branding, local credential storage, and setState().
 class WelcomeScreen extends StatefulWidget {
   final FoodRepository foodRepository;
+  final AuthRepository authRepository;
 
   const WelcomeScreen({
     super.key,
     required this.foodRepository,
+    required this.authRepository,
   });
 
   @override
@@ -26,9 +29,21 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _passcodeController = TextEditingController();
 
+  bool _isCheckingSession = true;
+  bool _isRegisterMode = true;
   bool _obscurePasscode = true;
+  bool _rememberSession = true;
+  bool _isSubmitting = false;
+
   String? _nameError;
   String? _passcodeError;
+  String? _authError;
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreSession();
+  }
 
   @override
   void dispose() {
@@ -37,13 +52,48 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     super.dispose();
   }
 
+  Future<void> _restoreSession() async {
+    try {
+      final savedUser = await widget.authRepository.getSavedUser();
+      if (!mounted) return;
+      if (savedUser != null) {
+        _navigateToCatalog(savedUser);
+        return;
+      }
+
+      final hasUsers = await widget.authRepository.hasRegisteredUsers();
+      if (!mounted) return;
+      setState(() {
+        _isRegisterMode = !hasUsers;
+      });
+    } catch (_) {
+      // Fall back to manual sign-in form if local storage cannot be read.
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isCheckingSession = false;
+        });
+      }
+    }
+  }
+
   void _togglePasscodeVisibility() {
     setState(() {
       _obscurePasscode = !_obscurePasscode;
     });
   }
 
-  void _handleContinue({bool asGuest = false}) {
+  void _switchAuthMode(bool registerMode) {
+    if (_isRegisterMode == registerMode) return;
+    setState(() {
+      _isRegisterMode = registerMode;
+      _authError = null;
+      _nameError = null;
+      _passcodeError = null;
+    });
+  }
+
+  Future<void> _handleContinue({bool asGuest = false}) async {
     if (asGuest) {
       _navigateToCatalog(
         const User(
@@ -63,20 +113,44 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
       _passcodeError = passcode.length < 4
           ? 'Enter an access code (at least 4 characters)'
           : null;
+      _authError = null;
     });
 
     if (_nameError != null || _passcodeError != null) {
       return;
     }
 
-    final slug = name.toLowerCase().replaceAll(RegExp(r'\s+'), '.');
-    _navigateToCatalog(
-      User(
-        id: 'user_01',
-        name: name,
-        email: '$slug@foda.local',
-      ),
-    );
+    setState(() {
+      _isSubmitting = true;
+    });
+
+    try {
+      final User user = _isRegisterMode
+          ? await widget.authRepository.register(
+              name: name,
+              passcode: passcode,
+              rememberSession: _rememberSession,
+            )
+          : await widget.authRepository.login(
+              name: name,
+              passcode: passcode,
+              rememberSession: _rememberSession,
+            );
+
+      if (!mounted) return;
+      _navigateToCatalog(user);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _authError = error.toString().replaceFirst('Exception: ', '');
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+      }
+    }
   }
 
   void _navigateToCatalog(User user) {
@@ -85,6 +159,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
         builder: (_) => FoodCatalogScreen(
           user: user,
           foodRepository: widget.foodRepository,
+          authRepository: widget.authRepository,
         ),
       ),
     );
@@ -93,6 +168,14 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+
+    if (_isCheckingSession) {
+      return const AppScaffold(
+        body: Center(
+          child: CircularProgressIndicator(color: AppTheme.orange),
+        ),
+      );
+    }
 
     return AppScaffold(
       body: SafeArea(
@@ -111,7 +194,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                     children: [
                       Image.asset(
                         ImagePath.discuss,
-                        height: 180,
+                        height: 165,
                         errorBuilder: (_, __, ___) => const Icon(
                           Icons.fastfood_rounded,
                           size: 96,
@@ -152,6 +235,11 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
+                            _AuthModeToggle(
+                              isRegisterMode: _isRegisterMode,
+                              onSelect: _switchAuthMode,
+                            ),
+                            const SizedBox(height: 16),
                             TextField(
                               controller: _nameController,
                               textInputAction: TextInputAction.next,
@@ -198,9 +286,54 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                                 ),
                               ),
                             ),
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                Checkbox(
+                                  value: _rememberSession,
+                                  activeColor: AppTheme.orange,
+                                  checkColor: AppTheme.black,
+                                  onChanged: (value) {
+                                    setState(() {
+                                      _rememberSession = value ?? true;
+                                    });
+                                  },
+                                ),
+                                Expanded(
+                                  child: Text(
+                                    'Keep me signed in on this device',
+                                    style: textTheme.bodySmall?.copyWith(
+                                      color: AppTheme.white.withOpacity(0.85),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            if (_authError != null) ...[
+                              const SizedBox(height: 8),
+                              Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.red.withOpacity(0.15),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(color: AppTheme.red),
+                                ),
+                                child: Text(
+                                  _authError!,
+                                  style: textTheme.bodySmall?.copyWith(
+                                    color: AppTheme.white,
+                                  ),
+                                ),
+                              ),
+                            ],
                             const SizedBox(height: AppTheme.cardPadding),
                             FodaButton(
-                              title: 'Start Ordering',
+                              title: _isRegisterMode
+                                  ? 'Create Account'
+                                  : 'Sign In',
+                              state: _isSubmitting
+                                  ? ButtonState.loading
+                                  : ButtonState.idle,
                               gradient: const [
                                 AppTheme.orangeDark,
                                 AppTheme.red,
@@ -223,6 +356,81 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AuthModeToggle extends StatelessWidget {
+  final bool isRegisterMode;
+  final ValueChanged<bool> onSelect;
+
+  const _AuthModeToggle({
+    required this.isRegisterMode,
+    required this.onSelect,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppTheme.black,
+        borderRadius: BorderRadius.circular(99),
+        border: Border.all(color: AppTheme.darkBlueLight),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _ModeTab(
+              label: 'Sign In',
+              selected: !isRegisterMode,
+              onTap: () => onSelect(false),
+            ),
+          ),
+          Expanded(
+            child: _ModeTab(
+              label: 'Create Account',
+              selected: isRegisterMode,
+              onTap: () => onSelect(true),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ModeTab extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _ModeTab({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(99),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          color: selected ? AppTheme.orange : Colors.transparent,
+          borderRadius: BorderRadius.circular(99),
+        ),
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: selected ? AppTheme.black : AppTheme.white,
+                fontWeight: FontWeight.w700,
+              ),
         ),
       ),
     );
